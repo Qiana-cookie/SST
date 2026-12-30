@@ -395,6 +395,49 @@ select.input-field {
   border-left: 3px solid var(--color-secondary);
 }
 
+/* ====== 公式展示面板 ====== */
+.formula-panel {
+  background: #f0f7fb;
+  border: 1px solid var(--border-light);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+}
+.formula-panel summary {
+  cursor: pointer;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary);
+  user-select: none;
+  list-style: none;
+}
+.formula-panel summary::-webkit-details-marker { display: none; }
+.formula-panel summary::before { content: '📐 '; }
+.formula-panel summary::after {
+  content: ' ▾';
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.formula-panel:not([open]) summary::after { content: ' ▸'; }
+.formula-panel[open] summary {
+  border-bottom: 1px dashed var(--border-light);
+  margin-bottom: 4px;
+}
+.formula-line {
+  padding: 4px 14px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--text-primary);
+  font-family: "Consolas", "Courier New", "Microsoft YaHei", monospace;
+}
+.formula-note {
+  padding: 0 14px 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.sub-card > .formula-panel { margin: 12px 16px 0; }
+
 /* ====== 响应式 ====== */
 @media (max-width: 900px) {
   .split-layout { flex-direction: column; }
@@ -512,6 +555,14 @@ select.input-field {
   .conclusion-box.all-pass { background: #e8f5e9; }
   .conclusion-box.some-fail { background: #fff3e0; }
 
+  /* 公式面板（打印保留） */
+  .formula-panel {
+    border: 1px solid #ccc;
+    background: #fafafa;
+  }
+  .formula-panel summary { color: #000; }
+  .formula-line { color: #000; }
+
   /* 确保分页不切断卡片 */
   .card { page-break-inside: avoid; }
 }
@@ -544,6 +595,11 @@ select.input-field {
 
       <!-- 1.1 天然降雨污染 -->
       <h3 class="section-title">1.1 天然降雨污染计算</h3>
+      <details class="formula-panel" open>
+        <summary>计算公式</summary>
+        <div class="formula-line">污染物年负荷(kg/a) = 降雨量(mm) × 汇水面积(hm²) × 径流系数 × 浓度(mg/L) ÷ 100</div>
+        <div class="formula-note">COD、氨氮、TP、TN 四种污染物分别计算</div>
+      </details>
       <div class="split-layout">
         <div class="split-left">
           <div class="form-group">
@@ -608,6 +664,12 @@ select.input-field {
 
       <!-- 1.2 地表径流污染 -->
       <h3 class="section-title">1.2 地表径流污染计算</h3>
+      <details class="formula-panel" open>
+        <summary>计算公式</summary>
+        <div class="formula-line">单项负荷(kg/a) = 降雨量(mm) × 面积(hm²) × 径流系数 × 浓度(mg/L) ÷ 100</div>
+        <div class="formula-line">总地表径流负荷 = 各行单项负荷之和</div>
+        <div class="formula-note">降雨量与天然降雨共用同一数据</div>
+      </details>
       <div class="split-layout">
         <div class="split-left" style="flex:1 1 100%;">
           <div class="runoff-table-wrap">
@@ -644,6 +706,11 @@ select.input-field {
 
       <!-- 1.3 总污染负荷汇总 -->
       <h3 class="section-title">1.3 总污染负荷汇总</h3>
+      <details class="formula-panel" open>
+        <summary>计算公式</summary>
+        <div class="formula-line">总污染负荷 = 天然降雨负荷 + 地表径流总负荷</div>
+        <div class="formula-note">COD、氨氮、TP、TN 四种污染物分别求和</div>
+      </details>
       <table class="summary-table">
         <thead>
           <tr>
@@ -691,6 +758,11 @@ select.input-field {
       <!-- 2.1 水环境容量 -->
       <div class="sub-card">
         <div class="sub-card-header">2.1 水环境容量计算</div>
+        <details class="formula-panel" open>
+          <summary>计算公式</summary>
+          <div class="formula-line">W(t/a) = [ Q × (Cs − C0) + 365 × k × Cs × V ] ÷ 1,000,000</div>
+          <div class="formula-note">输出 ×1000 转为 kg/a；C0 未填时默认 0；四种污染物分别计算</div>
+        </details>
         <div class="sub-card-body">
           <div style="flex:1;min-width:280px;">
             <div class="form-group">
@@ -773,6 +845,14 @@ select.input-field {
       <!-- 2.2 沉水植物 -->
       <div class="sub-card">
         <div class="sub-card-header">2.2 沉水植物净化能力计算</div>
+        <details class="formula-panel" open>
+          <summary>计算公式</summary>
+          <div class="formula-line">总生物量(kg) = S × B ÷ 1000</div>
+          <div class="formula-line">氮去除量(kg/a) = 总生物量 × CN ÷ 1000 × 增减系数</div>
+          <div class="formula-line">磷去除量(kg/a) = 总生物量 × CP ÷ 1000 × 增减系数</div>
+          <div class="formula-line">COD去除量(kg/a) = 氮去除量 × 7.61</div>
+          <div class="formula-note">7.61 为经验系数</div>
+        </details>
         <div class="sub-card-body">
           <div style="flex:1;min-width:240px;">
             <div class="form-group">
@@ -815,6 +895,14 @@ select.input-field {
       <!-- 2.3 挺水浮叶植物 -->
       <div class="sub-card">
         <div class="sub-card-header">2.3 挺水/浮叶植物净化能力计算</div>
+        <details class="formula-panel" open>
+          <summary>计算公式</summary>
+          <div class="formula-line">年生物量(kg) = A × K</div>
+          <div class="formula-line">氮去除量(kg/a) = 年生物量 × CN ÷ 1000 × 增减系数</div>
+          <div class="formula-line">磷去除量(kg/a) = 年生物量 × CP ÷ 1000 × 增减系数</div>
+          <div class="formula-line">COD去除量(kg/a) = 氮去除量 × 4</div>
+          <div class="formula-note">4 为经验系数</div>
+        </details>
         <div class="sub-card-body">
           <div style="flex:1;min-width:240px;">
             <div class="form-group">
@@ -857,6 +945,14 @@ select.input-field {
       <!-- 2.4 水生动物 -->
       <div class="sub-card">
         <div class="sub-card-header">2.4 水生动物净化能力计算</div>
+        <details class="formula-panel" open>
+          <summary>计算公式</summary>
+          <div class="formula-line">底栖动物（按面积）：N去除 = 面积 × 氮去除率 ÷ 1,000,000（P 同理）</div>
+          <div class="formula-line">底栖动物（按生物量）：N去除 = 生物量 × 氮去除率 ÷ 1000（P 同理）</div>
+          <div class="formula-line">鱼类：N去除 = 生物量 × 氮去除率 ÷ 1000 × 2（P 同理）</div>
+          <div class="formula-line">浮游植物：N去除 = 投加量 × 氮去除率 × 作用天数 ÷ 365 ÷ 1000（P 同理）</div>
+          <div class="formula-note">鱼类 ×2：计算生物量应为实际生物量的两倍</div>
+        </details>
         <div class="sub-card-body" style="flex-direction:column;gap:0;">
 
           <!-- 底栖动物 -->
@@ -975,6 +1071,14 @@ select.input-field {
       <h2><span class="module-badge">模块三</span> 生态目标可达性分析</h2>
     </div>
     <div class="card-body">
+
+      <details class="formula-panel" open>
+        <summary>计算公式</summary>
+        <div class="formula-line">需削减量 = max(0, 总污染负荷 − 水环境容量)</div>
+        <div class="formula-line">工程净化总量：N、P = 沉水 + 挺水 + 水生动物；COD = 沉水 + 挺水；氨氮以氮计</div>
+        <div class="formula-line">达标判断：工程净化总量 ≥ 需削减量</div>
+        <div class="formula-note">四种污染物分别判断</div>
+      </details>
 
       <!-- 可达性结论 -->
       <div class="conclusion-box all-pass" id="conclusionBox">
@@ -1115,11 +1219,11 @@ function calcRainfall() {
   const P = getVal('rainP');  // 降雨量直接用 mm
   const area = getVal('rainArea');
   const coef = getVal('rainCoef');
-  // 公式: 降雨量(mm) × 面积(hm²) × 径流系数 × 浓度(mg/L) ÷ 1000
-  const cod   = P * area * coef * getVal('rainCOD')   / 1000;
-  const nh3n  = P * area * coef * getVal('rainNH3N')  / 1000;
-  const tp    = P * area * coef * getVal('rainTP')    / 1000;
-  const tn    = P * area * coef * getVal('rainTN')    / 1000;
+  // 公式: 降雨量(mm) × 面积(hm²) × 径流系数 × 浓度(mg/L) ÷ 100
+  const cod   = P * area * coef * getVal('rainCOD')   / 100;
+  const nh3n  = P * area * coef * getVal('rainNH3N')  / 100;
+  const tp    = P * area * coef * getVal('rainTP')    / 100;
+  const tn    = P * area * coef * getVal('rainTN')    / 100;
   setVal('rainResCOD', cod); setVal('rainResNH3N', nh3n);
   setVal('rainResTP', tp); setVal('rainResTN', tn);
   return { cod, nh3n, tp, tn };
@@ -1134,11 +1238,11 @@ function calcRunoff() {
     const idx = rows[i].id.replace('runoffRow', '');
     const area = getVal('runoffArea' + idx);
     const coef = getVal('runoffCoef' + idx);
-    // 公式: 降雨量(mm) × 面积(hm²) × 径流系数 × 浓度(mg/L) ÷ 1000
-    const codVal   = P * area * coef * getVal('runoffCOD'  + idx) / 1000;
-    const nh3nVal  = P * area * coef * getVal('runoffNH3N' + idx) / 1000;
-    const tpVal    = P * area * coef * getVal('runoffTP'   + idx) / 1000;
-    const tnVal    = P * area * coef * getVal('runoffTN'   + idx) / 1000;
+    // 公式: 降雨量(mm) × 面积(hm²) × 径流系数 × 浓度(mg/L) ÷ 100
+    const codVal   = P * area * coef * getVal('runoffCOD'  + idx) / 100;
+    const nh3nVal  = P * area * coef * getVal('runoffNH3N' + idx) / 100;
+    const tpVal    = P * area * coef * getVal('runoffTP'   + idx) / 100;
+    const tnVal    = P * area * coef * getVal('runoffTN'   + idx) / 100;
     setVal('runoffResCOD' + idx, codVal);
     setVal('runoffResNH3N' + idx, nh3nVal);
     setVal('runoffResTP' + idx, tpVal);
