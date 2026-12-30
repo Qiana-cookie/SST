@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>水生态计算器 — 污染负荷与生态净化能力分析</title>
+<style>
+/* ====== 全局重置与基础 ====== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-page:        #e8f4f8;
+  --bg-card:        #ffffff;
+  --bg-stripe:      #f5f9fc;
+  --color-primary:  #1565c0;
+  --color-secondary:#42a5f5;
+  --color-success:  #66bb6a;
+  --color-danger:   #ef5350;
+  --color-warn:     #ffa726;
+  --border-default: #b0bec5;
+  --border-light:   #e0e0e0;
+  --text-primary:   #263238;
+  --text-secondary: #607d8b;
+  --text-white:     #ffffff;
+  --shadow-card:    0 2px 12px rgba(0,0,0,0.08);
+  --shadow-hover:   0 4px 20px rgba(0,0,0,0.12);
+  --radius-sm:      6px;
+  --radius-md:      12px;
+  --transition:     0.2s ease;
+}
+
+body {
+  font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", sans-serif;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ====== 页面容器 ====== */
+.app-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 20px 60px;
+}
+
+/* ====== 标题栏 ====== */
+.app-header {
+  text-align: center;
+  padding: 32px 24px 28px;
+  margin-bottom: 28px;
+}
+.app-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--color-primary);
+  letter-spacing: 2px;
+}
+.app-header .subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-top: 8px;
+}
+
+/* ====== 通用卡片 ====== */
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+.card-header {
+  padding: 18px 24px;
+  border-bottom: 2px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-header h2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-header .module-badge {
+  display: inline-block;
+  background: var(--color-primary);
+  color: var(--text-white);
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+.card-body {
+  padding: 20px 24px;
+}
+
+/* ====== 左右分栏 ====== */
+.split-layout {
+  display: flex;
+  gap: 32px;
+}
+.split-left {
+  flex: 0 0 55%;
+  min-width: 0;
+}
+.split-right {
+  flex: 0 0 45%;
+  min-width: 0;
+  background: var(--bg-stripe);
+  border-radius: var(--radius-sm);
+  padding: 20px;
+}
+
+/* ====== 子卡片（模块二内部） ====== */
+.sub-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+}
+.sub-card:last-child { margin-bottom: 0; }
+.sub-card-header {
+  padding: 12px 16px;
+  background: #f0f7fb;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+.sub-card-body {
+  padding: 14px 16px;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* ====== 表单元素 ====== */
+.form-group {
+  margin-bottom: 14px;
+}
+.form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+.form-group label .unit {
+  font-weight: 400;
+  color: #90a4ae;
+  font-size: 11px;
+}
+
+.input-field {
+  width: 100%;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text-primary);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.input-field:focus {
+  border-color: var(--color-secondary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(66, 165, 245, 0.15);
+}
+.input-field:read-only {
+  background: #f5f5f5;
+  cursor: default;
+}
+
+select.input-field {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%23607d8b'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px;
+}
+
+/* 紧凑输入框（用于地表径流表格） */
+.input-compact {
+  width: 100%;
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  padding: 5px 8px;
+  font-size: 13px;
+  font-family: inherit;
+  min-width: 70px;
+}
+.input-compact:focus {
+  border-color: var(--color-secondary);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(66, 165, 245, 0.12);
+}
+
+/* ====== 按钮 ====== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 9px 18px;
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--transition), transform var(--transition);
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: var(--color-primary);
+  color: var(--text-white);
+}
+.btn-primary:hover { background: #0d47a1; }
+.btn-secondary {
+  background: var(--color-secondary);
+  color: var(--text-white);
+}
+.btn-secondary:hover { background: #1e88e5; }
+.btn-outline {
+  background: transparent;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+}
+.btn-outline:hover { background: #e3f2fd; }
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.btn-danger {
+  background: transparent;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+}
+.btn-danger:hover { background: #ffebee; }
+.btn-success {
+  background: var(--color-success);
+  color: var(--text-white);
+}
+.btn-success:hover { background: #43a047; }
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+/* ====== 结果展示 ====== */
+.result-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.result-item {
+  text-align: center;
+  padding: 12px 8px;
+  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+}
+.result-item .result-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+.result-item .result-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+.result-item .result-unit {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.result-item.reachable {
+  border-color: var(--color-success);
+  background: #e8f5e9;
+}
+.result-item.reachable .result-value { color: var(--color-success); }
+.result-item.unreachable {
+  border-color: var(--color-danger);
+  background: #ffebee;
+}
+.result-item.unreachable .result-value { color: var(--color-danger); }
+
+/* ====== 地表径流表格 ====== */
+.runoff-table-wrap {
+  overflow-x: auto;
+  margin: 0 -4px;
+}
+.runoff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 900px;
+}
+.runoff-table th {
+  background: #e3f2fd;
+  color: var(--color-primary);
+  font-weight: 600;
+  padding: 8px 6px;
+  text-align: center;
+  border: 1px solid var(--border-light);
+  white-space: nowrap;
+  font-size: 12px;
+}
+.runoff-table td {
+  padding: 6px;
+  text-align: center;
+  border: 1px solid var(--border-light);
+  vertical-align: middle;
+}
+.runoff-table tbody tr:nth-child(even) { background: var(--bg-stripe); }
+.runoff-table .type-cell {
+  font-weight: 600;
+  color: var(--text-primary);
+  min-width: 80px;
+}
+.runoff-table .result-cell {
+  font-weight: 600;
+  color: var(--color-primary);
+  background: #f5f9fc;
+}
+
+/* ====== 汇总表 ====== */
+.summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.summary-table th {
+  background: var(--color-primary);
+  color: var(--text-white);
+  padding: 10px 12px;
+  text-align: center;
+  font-weight: 500;
+}
+.summary-table td {
+  padding: 10px 12px;
+  text-align: center;
+  border: 1px solid var(--border-light);
+  font-weight: 600;
+}
+.summary-table tr:nth-child(even) td { background: var(--bg-stripe); }
+
+/* ====== 水质子卡片布局 ====== */
+.wq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+/* ====== 可达性总结 ====== */
+.conclusion-box {
+  padding: 20px;
+  border-radius: var(--radius-md);
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.conclusion-box.all-pass {
+  background: #e8f5e9;
+  color: #2e7d32;
+  border: 2px solid var(--color-success);
+}
+.conclusion-box.some-fail {
+  background: #fff3e0;
+  color: #e65100;
+  border: 2px solid var(--color-warn);
+}
+
+/* ====== 分隔线 ====== */
+.divider {
+  border: none;
+  border-top: 1px solid var(--border-light);
+  margin: 20px 0;
+}
+
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  padding-left: 10px;
+  border-left: 3px solid var(--color-secondary);
+}
+
+/* ====== 响应式 ====== */
+@media (max-width: 900px) {
+  .split-layout { flex-direction: column; }
+  .split-left, .split-right { flex: 1 1 auto; }
+  .app-header h1 { font-size: 22px; }
+  .card-body { padding: 14px 16px; }
+}
+
+@media (max-width: 600px) {
+  .app-container { padding: 12px 8px 40px; }
+  .result-grid { grid-template-columns: 1fr; }
+  .wq-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ====== 工具条 ====== */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-light);
+  padding: 10px 24px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+}
+
+/* ====== 打印报告样式 ====== */
+@media print {
+  @page { size: A4; margin: 15mm; }
+
+  body { background: #fff; color: #000; font-size: 12px; }
+
+  /* 隐藏非打印元素 */
+  .no-print,
+  .toolbar,
+  #debugInfo,
+  .btn,
+  .btn-row,
+  .runoff-table button,
+  .app-header { display: none !important; }
+
+  /* 卡片去阴影 */
+  .card {
+    box-shadow: none;
+    border: 1px solid #ccc;
+    margin-bottom: 12px;
+    page-break-inside: avoid;
+  }
+
+  /* 子卡片 */
+  .sub-card {
+    border: 1px solid #ddd;
+    page-break-inside: avoid;
+  }
+  .sub-card-header { background: #eee; }
+
+  /* 输入框 → 纯文本 */
+  .input-field, .input-compact {
+    border: none !important;
+    background: transparent !important;
+    padding: 2px 0 !important;
+    font-size: 11px !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  /* 结果区 */
+  .split-right {
+    background: #fafafa !important;
+    border: 1px solid #ddd;
+  }
+  .result-item {
+    border-color: #ddd;
+  }
+  .result-value { color: #000 !important; }
+
+  /* 表格 */
+  table { border-collapse: collapse; width: 100%; font-size: 11px; }
+  th, td { border: 1px solid #666; padding: 4px 6px; }
+  th { background: #ddd; color: #000; }
+  .summary-table th { background: #ddd; color: #000; }
+
+  /* 左右分栏 → 上下 */
+  .split-layout { flex-direction: column; gap: 12px; }
+  .split-left, .split-right { flex: 1 1 auto; }
+
+  /* 报告标题 */
+  .app-container::before {
+    content: "水生态工程计算报告";
+    display: block;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .app-container::after {
+    content: "打印日期：" attr(data-date) "\A\A备注：本文档由水生态计算器自动生成";
+    display: block;
+    text-align: center;
+    font-size: 10px;
+    color: #666;
+    margin-top: 20px;
+    white-space: pre;
+  }
+
+  /* 结论框 */
+  .conclusion-box {
+    border: 2px solid #000;
+    font-size: 13px;
+  }
+  .conclusion-box.all-pass { background: #e8f5e9; }
+  .conclusion-box.some-fail { background: #fff3e0; }
+
+  /* 确保分页不切断卡片 */
+  .card { page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<!-- ======== 工具栏 ======== -->
+<div class="toolbar no-print">
+  <span style="font-size:12px;color:var(--text-secondary);margin-right:auto;" id="debugInfo">就绪</span>
+  <button class="btn btn-primary btn-sm" onclick="window.print()" title="打印计算报告">🖨 打印报告</button>
+  <button class="btn btn-outline btn-sm" onclick="resetAll()" title="恢复所有默认值">🔄 重置为默认值</button>
+</div>
+
+<!-- ======== 页面容器 ======== -->
+<div class="app-container">
+
+  <!-- ====== 标题 ====== -->
+  <header class="app-header">
+    <h1>🌊 水生态计算器</h1>
+    <p class="subtitle">污染负荷分析 · 生态净化能力评估 · 目标可达性判断</p>
+  </header>
+
+  <!-- ==================== 模块一：污染负荷分析 ==================== -->
+  <section class="card">
+    <div class="card-header">
+      <h2><span class="module-badge">模块一</span> 污染负荷分析</h2>
+    </div>
+    <div class="card-body">
+
+      <!-- 1.1 天然降雨污染 -->
+      <h3 class="section-title">1.1 天然降雨污染计算</h3>
+      <div class="split-layout">
+        <div class="split-left">
+          <div class="form-group">
+            <label>年均降雨量 <span class="unit">(mm)</span></label>
+            <input type="number" class="input-field" id="rainP" value="1000" step="any" placeholder="mm">
+          </div>
+          <div class="form-group">
+            <label>汇水面积 <span class="unit">(hm²)</span></label>
+            <input type="number" class="input-field" id="rainArea" value="10" step="any" placeholder="hm²">
+          </div>
+          <div class="form-group">
+            <label>径流系数 <span class="unit">(默认 0.6)</span></label>
+            <input type="number" class="input-field" id="rainCoef" value="0.6" step="any" placeholder="0.6">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="form-group">
+              <label>COD 浓度 <span class="unit">(mg/L)</span></label>
+              <input type="number" class="input-field" id="rainCOD" value="100" step="any">
+            </div>
+            <div class="form-group">
+              <label>氨氮浓度 <span class="unit">(mg/L)</span></label>
+              <input type="number" class="input-field" id="rainNH3N" value="5" step="any">
+            </div>
+            <div class="form-group">
+              <label>TP 浓度 <span class="unit">(mg/L)</span></label>
+              <input type="number" class="input-field" id="rainTP" value="0.5" step="any">
+            </div>
+            <div class="form-group">
+              <label>TN 浓度 <span class="unit">(mg/L)</span></label>
+              <input type="number" class="input-field" id="rainTN" value="8" step="any">
+            </div>
+          </div>
+        </div>
+        <div class="split-right">
+          <h4 style="margin-bottom:12px;color:var(--text-secondary);font-size:14px;">📊 天然降雨污染负荷</h4>
+          <div class="result-grid">
+            <div class="result-item">
+              <div class="result-label">COD</div>
+              <div class="result-value" id="rainResCOD">—</div>
+              <div class="result-unit">kg/a</div>
+            </div>
+            <div class="result-item">
+              <div class="result-label">氨氮</div>
+              <div class="result-value" id="rainResNH3N">—</div>
+              <div class="result-unit">kg/a</div>
+            </div>
+            <div class="result-item">
+              <div class="result-label">TP</div>
+              <div class="result-value" id="rainResTP">—</div>
+              <div class="result-unit">kg/a</div>
+            </div>
+            <div class="result-item">
+              <div class="result-label">TN</div>
+              <div class="result-value" id="rainResTN">—</div>
+              <div class="result-unit">kg/a</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- 1.2 地表径流污染 -->
+      <h3 class="section-title">1.2 地表径流污染计算</h3>
+      <div class="split-layout">
+        <div class="split-left" style="flex:1 1 100%;">
+          <div class="runoff-table-wrap">
+            <table class="runoff-table" id="runoffTable">
+              <thead>
+                <tr>
+                  <th rowspan="2">地表类型</th>
+                  <th rowspan="2">面积<br>(hm²)</th>
+                  <th rowspan="2">径流<br>系数</th>
+                  <th colspan="4">污染物浓度 (mg/L)</th>
+                  <th colspan="4">污染负荷 (kg/a)</th>
+                  <th rowspan="2">操作</th>
+                </tr>
+                <tr>
+                  <th>COD</th><th>氨氮</th><th>TP</th><th>TN</th>
+                  <th>COD</th><th>氨氮</th><th>TP</th><th>TN</th>
+                </tr>
+              </thead>
+              <tbody id="runoffTbody">
+                <!-- JS 动态填充 -->
+              </tbody>
+              <tfoot id="runoffTfoot">
+                <!-- JS 动态填充 -->
+              </tfoot>
+            </table>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary btn-sm" onclick="addRunoffRow()">＋ 添加地表类型</button>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- 1.3 总污染负荷汇总 -->
+      <h3 class="section-title">1.3 总污染负荷汇总</h3>
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th>来源</th>
+            <th>COD (kg/a)</th>
+            <th>氨氮 (kg/a)</th>
+            <th>TP (kg/a)</th>
+            <th>TN (kg/a)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>天然降雨</td>
+            <td id="sumRainCOD">—</td>
+            <td id="sumRainNH3N">—</td>
+            <td id="sumRainTP">—</td>
+            <td id="sumRainTN">—</td>
+          </tr>
+          <tr>
+            <td>地表径流</td>
+            <td id="sumRunoffCOD">—</td>
+            <td id="sumRunoffNH3N">—</td>
+            <td id="sumRunoffTP">—</td>
+            <td id="sumRunoffTN">—</td>
+          </tr>
+          <tr style="background:#e3f2fd;font-size:16px;">
+            <td style="font-weight:700;">🔴 总污染负荷</td>
+            <td id="sumTotalCOD" style="color:var(--color-danger);">—</td>
+            <td id="sumTotalNH3N" style="color:var(--color-danger);">—</td>
+            <td id="sumTotalTP" style="color:var(--color-danger);">—</td>
+            <td id="sumTotalTN" style="color:var(--color-danger);">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== 模块二：水生态净化能力分析 ==================== -->
+  <section class="card">
+    <div class="card-header">
+      <h2><span class="module-badge">模块二</span> 水生态净化能力分析</h2>
+    </div>
+    <div class="card-body">
+
+      <!-- 2.1 水环境容量 -->
+      <div class="sub-card">
+        <div class="sub-card-header">2.1 水环境容量计算</div>
+        <div class="sub-card-body">
+          <div style="flex:1;min-width:280px;">
+            <div class="form-group">
+              <label>设计蓄水量 Q <span class="unit">(m³)</span></label>
+              <input type="number" class="input-field" id="capQ" value="500" step="any">
+            </div>
+            <div class="form-group">
+              <label>水质目标标准</label>
+              <select class="input-field" id="capStandard" onchange="onStandardChange()">
+                <option value="I">Ⅰ类（源头水 / 自然保护区）</option>
+                <option value="II">Ⅱ类（水源地一级保护区）</option>
+                <option value="III" selected>Ⅲ类（水源地二级保护区 / 渔业）</option>
+                <option value="IV">Ⅳ类（工业用水区）</option>
+                <option value="V">Ⅴ类（农业用水区）</option>
+                <option value="custom">自定义 / 劣Ⅴ类</option>
+              </select>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="form-group">
+                <label>目标 COD <span class="unit">(mg/L)</span></label>
+                <input type="number" class="input-field" id="capCsCOD" value="20" step="any">
+              </div>
+              <div class="form-group">
+                <label>目标 氨氮 <span class="unit">(mg/L)</span></label>
+                <input type="number" class="input-field" id="capCsNH3N" value="1.0" step="any">
+              </div>
+              <div class="form-group">
+                <label>目标 TP <span class="unit">(mg/L)</span></label>
+                <input type="number" class="input-field" id="capCsTP" value="0.05" step="any">
+              </div>
+              <div class="form-group">
+                <label>目标 TN <span class="unit">(mg/L)</span></label>
+                <input type="number" class="input-field" id="capCsTN" value="1.0" step="any">
+              </div>
+            </div>
+          </div>
+          <div style="flex:1;min-width:280px;">
+            <div class="form-group">
+              <label>初始浓度 C0（各污染物） <span class="unit">(mg/L，留空=0)</span></label>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="form-group">
+                <label>C0 COD</label>
+                <input type="number" class="input-field" id="capC0COD" value="0" step="any" placeholder="默认0">
+              </div>
+              <div class="form-group">
+                <label>C0 氨氮</label>
+                <input type="number" class="input-field" id="capC0NH3N" value="0" step="any" placeholder="默认0">
+              </div>
+              <div class="form-group">
+                <label>C0 TP</label>
+                <input type="number" class="input-field" id="capC0TP" value="0" step="any" placeholder="默认0">
+              </div>
+              <div class="form-group">
+                <label>C0 TN</label>
+                <input type="number" class="input-field" id="capC0TN" value="0" step="any" placeholder="默认0">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>综合衰减系数 k <span class="unit">(1/d，默认 0.1)</span></label>
+              <input type="number" class="input-field" id="capK" value="0.1" step="any">
+            </div>
+            <div class="form-group">
+              <label>水体体积 V <span class="unit">(m³)</span></label>
+              <input type="number" class="input-field" id="capV" value="500" step="any">
+            </div>
+          </div>
+          <div style="flex:0 0 260px;min-width:240px;background:var(--bg-stripe);border-radius:var(--radius-sm);padding:14px;">
+            <h4 style="margin-bottom:10px;font-size:14px;color:var(--text-secondary);">📊 水环境容量</h4>
+            <div class="result-grid">
+              <div class="result-item"><div class="result-label">COD</div><div class="result-value" id="capResCOD">—</div><div class="result-unit">kg/a</div></div>
+              <div class="result-item"><div class="result-label">氨氮</div><div class="result-value" id="capResNH3N">—</div><div class="result-unit">kg/a</div></div>
+              <div class="result-item"><div class="result-label">TP</div><div class="result-value" id="capResTP">—</div><div class="result-unit">kg/a</div></div>
+              <div class="result-item"><div class="result-label">TN</div><div class="result-value" id="capResTN">—</div><div class="result-unit">kg/a</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2.2 沉水植物 -->
+      <div class="sub-card">
+        <div class="sub-card-header">2.2 沉水植物净化能力计算</div>
+        <div class="sub-card-body">
+          <div style="flex:1;min-width:240px;">
+            <div class="form-group">
+              <label>种植面积 S <span class="unit">(m²)</span></label>
+              <input type="number" class="input-field" id="subS" value="50000" step="any">
+            </div>
+            <div class="form-group">
+              <label>单位面积生物量 B <span class="unit">(g/m²，默认 850)</span></label>
+              <input type="number" class="input-field" id="subB" value="850" step="any">
+            </div>
+          </div>
+          <div style="flex:1;min-width:240px;">
+            <div class="form-group">
+              <label>氮含量 CN <span class="unit">(mg/g，默认 15)</span></label>
+              <input type="number" class="input-field" id="subCN" value="15" step="any">
+            </div>
+            <div class="form-group">
+              <label>磷含量 CP <span class="unit">(mg/g，默认 2)</span></label>
+              <input type="number" class="input-field" id="subCP" value="2" step="any">
+            </div>
+          </div>
+          <div style="flex:1;min-width:120px;">
+            <div class="form-group">
+              <label>增减系数 <span class="unit">(默认 3)</span></label>
+              <input type="number" class="input-field" id="subAdj" value="3" step="any">
+            </div>
+          </div>
+          <div style="flex:0 0 280px;min-width:240px;background:var(--bg-stripe);border-radius:var(--radius-sm);padding:14px;">
+            <h4 style="margin-bottom:10px;font-size:14px;color:var(--text-secondary);">📊 沉水植物净化</h4>
+            <div class="result-grid">
+              <div class="result-item"><div class="result-label">COD 去除</div><div class="result-value" id="subResCOD">—</div><div class="result-unit">kg/a</div></div>
+              <div class="result-item"><div class="result-label">氮去除</div><div class="result-value" id="subResN">—</div><div class="result-unit">kg/a</div></div>
+              <div class="result-item"><div class="result-label">磷去除</div><div class="result-value" id="subResP">—</div><div class="result-unit">kg/a</div></div>
+              <div class="result-item"><div class="result-label">总生物量</div><div class="result-value" id="subResBio">—</div><div class="result-unit">kg</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2.3 挺水浮叶植物 -->
+      <div class="sub-card">
+        <div class="sub-card-header">2.3 挺水/浮叶植物净化能力计算</div>
+        <div class="sub-card-body">
+          <div style="flex:1;min-width:240px;">
+            <div class="form-group">
+              <label>种植面积 A <span class="unit">(m²)</span></label>
+              <input type="number" class="input-field" id="emeA" value="30000" step="any">
+            </div>
+            <div class="form-group">
+              <label>年增长生物量 K <span class="unit">(kg/m²·a，默认 1.7)</span></label>
+              <input type="number" class="input-field" id="emeK" value="1.7" step="any">
+            </div>
+          </div>
+          <div style="flex:1;min-width:240px;">
+            <div class="form-group">
+              <label>氮含量 CN <span class="unit">(mg/g，默认 18)</span></label>
+              <input type="number" class="input-field" id="emeCN" value="18" step="any">
+            </div>
+            <div class="form-group">
+              <label>磷含量 CP <span class="unit">(mg/g，默认 1.8)</span></label>
+              <input type="number" class="input-field" id="emeCP" value="1.8" step="any">
+            </div>
+          </div>
+          <div style="flex:1;min-width:120px;">
+            <div class="form-group">
+              <label>增减系数 <span class="unit">(默认 0.8)</span></label>
+              <input type="number" class="input-field" id="emeAdj" value="0.8" step="any">
+            </div>
+          </div>
+          <div style="flex:0 0 280px;min-width:240px;background:var(--bg-stripe);border-radius:var(--radius-sm);padding:14px;">
+            <h4 style="margin-bottom:10px;font-size:14px;color:var(--text-secondary);">📊 挺水植物净化</h4>
+            <div class="result-grid">
+              <div class="result-item"><div class="result-label">COD 去除</div><div class="result-value" id="emeResCOD">—</div><div class="result-unit">kg/a</div></div>
+              <div class="result-item"><div class="result-label">氮去除</div><div class="result-value" id="emeResN">—</div><div class="result-unit">kg/a</div></div>
+              <div class="result-item"><div class="result-label">磷去除</div><div class="result-value" id="emeResP">—</div><div class="result-unit">kg/a</div></div>
+              <div class="result-item"><div class="result-label">年生物量</div><div class="result-value" id="emeResBio">—</div><div class="result-unit">kg</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2.4 水生动物 -->
+      <div class="sub-card">
+        <div class="sub-card-header">2.4 水生动物净化能力计算</div>
+        <div class="sub-card-body" style="flex-direction:column;gap:0;">
+
+          <!-- 底栖动物 -->
+          <!-- 底栖动物 — 按面积 -->
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;padding:10px 0;border-bottom:1px dashed var(--border-light);">
+            <span style="font-weight:600;font-size:14px;color:var(--text-primary);min-width:80px;">🦪 底栖动物<br><small style="color:#90a4ae;">按面积</small></span>
+            <div class="form-group" style="flex:1;min-width:120px;margin-bottom:0;">
+              <label>区域面积 <span class="unit">(m²)</span></label>
+              <input type="number" class="input-field" id="bentArea" value="20000" step="any">
+            </div>
+            <div class="form-group" style="flex:1;min-width:100px;margin-bottom:0;">
+              <label>氮去除率 <span class="unit">(mg/m²)</span></label>
+              <input type="number" class="input-field" id="bentNRate" value="120" step="any">
+            </div>
+            <div class="form-group" style="flex:1;min-width:100px;margin-bottom:0;">
+              <label>磷去除率 <span class="unit">(mg/m²)</span></label>
+              <input type="number" class="input-field" id="bentPRate" value="16" step="any">
+            </div>
+            <div style="flex:0 0 160px;text-align:right;">
+              <span style="font-size:12px;color:var(--text-secondary);">N去除: </span>
+              <span style="font-weight:700;color:var(--color-primary);" id="bentResN">—</span>
+              &nbsp;
+              <span style="font-size:12px;color:var(--text-secondary);">P去除: </span>
+              <span style="font-weight:700;color:var(--color-primary);" id="bentResP">—</span>
+              <span style="font-size:11px;color:var(--text-secondary);"> kg/a</span>
+            </div>
+          </div>
+          <!-- 底栖动物 — 按生物量 -->
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;padding:10px 0;border-bottom:1px dashed var(--border-light);">
+            <span style="font-weight:600;font-size:14px;color:var(--text-primary);min-width:80px;">🦪 底栖动物<br><small style="color:#90a4ae;">按生物量</small></span>
+            <div class="form-group" style="flex:1;min-width:120px;margin-bottom:0;">
+              <label>生物量 <span class="unit">(kg)</span></label>
+              <input type="number" class="input-field" id="bentBioMass" value="3000" step="any">
+            </div>
+            <div class="form-group" style="flex:1;min-width:100px;margin-bottom:0;">
+              <label>氮去除率 <span class="unit">(mg/g)</span></label>
+              <input type="number" class="input-field" id="bentBioNRate" value="120" step="any">
+            </div>
+            <div class="form-group" style="flex:1;min-width:100px;margin-bottom:0;">
+              <label>磷去除率 <span class="unit">(mg/g)</span></label>
+              <input type="number" class="input-field" id="bentBioPRate" value="16" step="any">
+            </div>
+            <div style="flex:0 0 160px;text-align:right;">
+              <span style="font-size:12px;color:var(--text-secondary);">N去除: </span>
+              <span style="font-weight:700;color:var(--color-primary);" id="bentBioResN">—</span>
+              &nbsp;
+              <span style="font-size:12px;color:var(--text-secondary);">P去除: </span>
+              <span style="font-weight:700;color:var(--color-primary);" id="bentBioResP">—</span>
+              <span style="font-size:11px;color:var(--text-secondary);"> kg/a</span>
+            </div>
+          </div>
+
+          <!-- 鱼类 -->
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;padding:10px 0;border-bottom:1px dashed var(--border-light);">
+            <span style="font-weight:600;font-size:14px;color:var(--text-primary);min-width:80px;">🐟 鱼类</span>
+            <div class="form-group" style="flex:1;min-width:120px;margin-bottom:0;">
+              <label>生物量 <span class="unit">(kg)</span></label>
+              <input type="number" class="input-field" id="fishMass" value="5000" step="any">
+            </div>
+            <div class="form-group" style="flex:1;min-width:100px;margin-bottom:0;">
+              <label>氮去除率 <span class="unit">(mg/g)</span></label>
+              <input type="number" class="input-field" id="fishNRate" value="10.4" step="any">
+            </div>
+            <div class="form-group" style="flex:1;min-width:100px;margin-bottom:0;">
+              <label>磷去除率 <span class="unit">(mg/g)</span></label>
+              <input type="number" class="input-field" id="fishPRate" value="1.54" step="any">
+            </div>
+            <div style="flex:0 0 160px;text-align:right;">
+              <span style="font-size:12px;color:var(--text-secondary);">N去除: </span>
+              <span style="font-weight:700;color:var(--color-primary);" id="fishResN">—</span>
+              &nbsp;
+              <span style="font-size:12px;color:var(--text-secondary);">P去除: </span>
+              <span style="font-weight:700;color:var(--color-primary);" id="fishResP">—</span>
+              <span style="font-size:11px;color:var(--text-secondary);"> kg/a</span>
+            </div>
+          </div>
+
+          <!-- 浮游植物 -->
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;padding:10px 0;">
+            <span style="font-weight:600;font-size:14px;color:var(--text-primary);min-width:80px;">🌿 浮游植物</span>
+            <div class="form-group" style="flex:1;min-width:100px;margin-bottom:0;">
+              <label>投加量 <span class="unit">(L)</span></label>
+              <input type="number" class="input-field" id="phytoVol" value="10000" step="any">
+            </div>
+            <div class="form-group" style="flex:1;min-width:100px;margin-bottom:0;">
+              <label>氮去除率 <span class="unit">(mg/L)</span></label>
+              <input type="number" class="input-field" id="phytoNRate" value="1.04" step="any">
+            </div>
+            <div class="form-group" style="flex:1;min-width:100px;margin-bottom:0;">
+              <label>磷去除率 <span class="unit">(mg/L)</span></label>
+              <input type="number" class="input-field" id="phytoPRate" value="0.04" step="any">
+            </div>
+            <div class="form-group" style="flex:1;min-width:100px;margin-bottom:0;">
+              <label>作用天数 <span class="unit">(默认 60)</span></label>
+              <input type="number" class="input-field" id="phytoDays" value="60" step="any">
+            </div>
+            <div style="flex:0 0 160px;text-align:right;">
+              <span style="font-size:12px;color:var(--text-secondary);">N去除: </span>
+              <span style="font-weight:700;color:var(--color-primary);" id="phytoResN">—</span>
+              &nbsp;
+              <span style="font-size:12px;color:var(--text-secondary);">P去除: </span>
+              <span style="font-weight:700;color:var(--color-primary);" id="phytoResP">—</span>
+              <span style="font-size:11px;color:var(--text-secondary);"> kg/a</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== 模块三：生态目标可达性分析 ==================== -->
+  <section class="card">
+    <div class="card-header">
+      <h2><span class="module-badge">模块三</span> 生态目标可达性分析</h2>
+    </div>
+    <div class="card-body">
+
+      <!-- 可达性结论 -->
+      <div class="conclusion-box all-pass" id="conclusionBox">
+        ✅ 所有污染物均可达标 — 工程净化能力满足需求
+      </div>
+
+      <!-- 需削减量 / 工程净化总量 对比表 -->
+      <table class="summary-table" style="margin-bottom:24px;">
+        <thead>
+          <tr>
+            <th>指标</th>
+            <th>COD (kg/a)</th>
+            <th>氨氮 (kg/a)</th>
+            <th>TP (kg/a)</th>
+            <th>TN (kg/a)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>⚠️ 需削减量</td>
+            <td id="redCOD">—</td>
+            <td id="redNH3N">—</td>
+            <td id="redTP">—</td>
+            <td id="redTN">—</td>
+          </tr>
+          <tr>
+            <td>🌱 工程净化总量</td>
+            <td id="purCOD" style="color:var(--color-success);">—</td>
+            <td id="purN" style="color:var(--color-success);">—</td>
+            <td id="purP" style="color:var(--color-success);">—</td>
+            <td id="purN2" style="color:var(--color-success);">—</td>
+          </tr>
+          <tr>
+            <td>🎯 可达性</td>
+            <td id="reachCOD">—</td>
+            <td id="reachNH3N">—</td>
+            <td id="reachTP">—</td>
+            <td id="reachTN">—</td>
+          </tr>
+        </tbody>
+      </table>
+
+    </div>
+  </section>
+
+</div><!-- /app-container -->
+
+<!-- ======== JS 逻辑 ======== -->
+<script>
+// ====== 水质标准数据 ======
+const WATER_STANDARDS = {
+  I:    { cod: 15,  nh3n: 0.15, tp: 0.01,  tn: 0.2 },
+  II:   { cod: 15,  nh3n: 0.5,  tp: 0.025, tn: 0.5 },
+  III:  { cod: 20,  nh3n: 1.0,  tp: 0.05,  tn: 1.0 },
+  IV:   { cod: 30,  nh3n: 1.5,  tp: 0.1,   tn: 1.5 },
+  V:    { cod: 40,  nh3n: 2.0,  tp: 0.2,   tn: 2.0 }
+};
+
+// ====== 地表径流默认数据 ======
+const DEFAULT_RUNOFF_ROWS = [
+  { type: '硬化地面', area: 2, coef: 0.9, cod: 150, nh3n: 8,  tp: 1.0, tn: 12 },
+  { type: '绿化地面', area: 5, coef: 0.3, cod: 60,  nh3n: 3,  tp: 0.3, tn: 5  },
+  { type: '农田',     area: 3, coef: 0.2, cod: 80,  nh3n: 4,  tp: 0.5, tn: 6  }
+];
+
+// ====== 通用工具函数 ======
+function getVal(id) {
+  const el = document.getElementById(id);
+  if (!el) return 0;
+  const v = parseFloat(el.value);
+  return isNaN(v) ? 0 : v;
+}
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (typeof val === 'number' && isFinite(val)) {
+    el.textContent = val.toFixed(2);
+  } else if (typeof val === 'number') {
+    el.textContent = '—';
+  } else {
+    el.textContent = val;
+  }
+}
+
+// ====== 水质标准切换 ======
+function onStandardChange() {
+  const std = document.getElementById('capStandard').value;
+  if (std === 'custom') return; // 自定义模式不动
+  const s = WATER_STANDARDS[std];
+  if (!s) return;
+  document.getElementById('capCsCOD').value = s.cod;
+  document.getElementById('capCsNH3N').value = s.nh3n;
+  document.getElementById('capCsTP').value = s.tp;
+  document.getElementById('capCsTN').value = s.tn;
+}
+
+// ====== 地表径流表格操作 ======
+let runoffRowCount = 0;
+
+function addRunoffRow(typeName, area, coef, cod, nh3n, tp, tn) {
+  const tbody = document.getElementById('runoffTbody');
+  const idx = runoffRowCount++;
+  const tr = document.createElement('tr');
+  tr.id = 'runoffRow' + idx;
+  tr.innerHTML = `
+    <td class="type-cell"><input class="input-compact" id="runoffType${idx}" value="${typeName}" style="min-width:80px;"></td>
+    <td><input type="number" class="input-compact" id="runoffArea${idx}" value="${area}" step="any" style="width:70px;"></td>
+    <td><input type="number" class="input-compact" id="runoffCoef${idx}" value="${coef}" step="any" style="width:65px;"></td>
+    <td><input type="number" class="input-compact" id="runoffCOD${idx}" value="${cod}" step="any" style="width:70px;"></td>
+    <td><input type="number" class="input-compact" id="runoffNH3N${idx}" value="${nh3n}" step="any" style="width:70px;"></td>
+    <td><input type="number" class="input-compact" id="runoffTP${idx}" value="${tp}" step="any" style="width:70px;"></td>
+    <td><input type="number" class="input-compact" id="runoffTN${idx}" value="${tn}" step="any" style="width:70px;"></td>
+    <td class="result-cell" id="runoffResCOD${idx}">—</td>
+    <td class="result-cell" id="runoffResNH3N${idx}">—</td>
+    <td class="result-cell" id="runoffResTP${idx}">—</td>
+    <td class="result-cell" id="runoffResTN${idx}">—</td>
+    <td><button class="btn btn-danger btn-sm" onclick="removeRunoffRow(${idx})" title="删除此行">✕</button></td>
+  `;
+  tbody.appendChild(tr);
+  recalcAll();
+}
+
+function removeRunoffRow(idx) {
+  const tbody = document.getElementById('runoffTbody');
+  if (tbody.children.length <= 1) { alert('至少保留一行地表类型'); return; }
+  const tr = document.getElementById('runoffRow' + idx);
+  if (tr) { tr.remove(); recalcAll(); }
+}
+
+function resetRunoffTable() {
+  document.getElementById('runoffTbody').innerHTML = '';
+  runoffRowCount = 0;
+  DEFAULT_RUNOFF_ROWS.forEach(r => addRunoffRow(r.type, r.area, r.coef, r.cod, r.nh3n, r.tp, r.tn));
+}
+
+// ====== 模块一：污染负荷计算 ======
+function calcRainfall() {
+  const P = getVal('rainP');  // 降雨量直接用 mm
+  const area = getVal('rainArea');
+  const coef = getVal('rainCoef');
+  // 公式: 降雨量(mm) × 面积(hm²) × 径流系数 × 浓度(mg/L) ÷ 1000
+  const cod   = P * area * coef * getVal('rainCOD')   / 1000;
+  const nh3n  = P * area * coef * getVal('rainNH3N')  / 1000;
+  const tp    = P * area * coef * getVal('rainTP')    / 1000;
+  const tn    = P * area * coef * getVal('rainTN')    / 1000;
+  setVal('rainResCOD', cod); setVal('rainResNH3N', nh3n);
+  setVal('rainResTP', tp); setVal('rainResTN', tn);
+  return { cod, nh3n, tp, tn };
+}
+
+function calcRunoff() {
+  let totalCOD = 0, totalNH3N = 0, totalTP = 0, totalTN = 0;
+  const P = getVal('rainP');  // 降雨量直接用 mm，共用天然降雨的年均降雨量
+  const tbody = document.getElementById('runoffTbody');
+  const rows = tbody.children;
+  for (let i = 0; i < rows.length; i++) {
+    const idx = rows[i].id.replace('runoffRow', '');
+    const area = getVal('runoffArea' + idx);
+    const coef = getVal('runoffCoef' + idx);
+    // 公式: 降雨量(mm) × 面积(hm²) × 径流系数 × 浓度(mg/L) ÷ 1000
+    const codVal   = P * area * coef * getVal('runoffCOD'  + idx) / 1000;
+    const nh3nVal  = P * area * coef * getVal('runoffNH3N' + idx) / 1000;
+    const tpVal    = P * area * coef * getVal('runoffTP'   + idx) / 1000;
+    const tnVal    = P * area * coef * getVal('runoffTN'   + idx) / 1000;
+    setVal('runoffResCOD' + idx, codVal);
+    setVal('runoffResNH3N' + idx, nh3nVal);
+    setVal('runoffResTP' + idx, tpVal);
+    setVal('runoffResTN' + idx, tnVal);
+    totalCOD += codVal; totalNH3N += nh3nVal;
+    totalTP += tpVal; totalTN += tnVal;
+  }
+  return { cod: totalCOD, nh3n: totalNH3N, tp: totalTP, tn: totalTN };
+}
+
+function calcTotalLoad() {
+  const rain = calcRainfall();
+  const runoff = calcRunoff();
+  setVal('sumRainCOD', rain.cod); setVal('sumRainNH3N', rain.nh3n);
+  setVal('sumRainTP', rain.tp); setVal('sumRainTN', rain.tn);
+  setVal('sumRunoffCOD', runoff.cod); setVal('sumRunoffNH3N', runoff.nh3n);
+  setVal('sumRunoffTP', runoff.tp); setVal('sumRunoffTN', runoff.tn);
+  setVal('sumTotalCOD', rain.cod + runoff.cod);
+  setVal('sumTotalNH3N', rain.nh3n + runoff.nh3n);
+  setVal('sumTotalTP', rain.tp + runoff.tp);
+  setVal('sumTotalTN', rain.tn + runoff.tn);
+  return {
+    cod: rain.cod + runoff.cod, nh3n: rain.nh3n + runoff.nh3n,
+    tp: rain.tp + runoff.tp, tn: rain.tn + runoff.tn
+  };
+}
+
+// ====== 模块二：水生态净化能力计算 ======
+function calcCapacity() {
+  const Q = getVal('capQ');
+  const k = getVal('capK');
+  const V = getVal('capV');
+  const pollutants = [
+    { csId: 'capCsCOD', c0Id: 'capC0COD', resId: 'capResCOD' },
+    { csId: 'capCsNH3N', c0Id: 'capC0NH3N', resId: 'capResNH3N' },
+    { csId: 'capCsTP', c0Id: 'capC0TP', resId: 'capResTP' },
+    { csId: 'capCsTN', c0Id: 'capC0TN', resId: 'capResTN' }
+  ];
+  let result = {};
+  pollutants.forEach(p => {
+    const Cs = getVal(p.csId);
+    const C0 = getVal(p.c0Id);
+    // W(t/a) = [Q×(Cs-C0) + 365×k×Cs×V] / 1000000
+    const W_ta = (Q * (Cs - C0) + 365 * k * Cs * V) / 1000000;
+    const W_kga = W_ta * 1000; // t/a → kg/a
+    setVal(p.resId, W_kga);
+    result[p.resId.replace('capRes', '').toLowerCase()] = W_kga;
+  });
+  result.cod = result.cod || 0;
+  result.nh3n = result.nh3n || 0;
+  result.tp = result.tp || 0;
+  result.tn = result.tn || 0;
+  return result;
+}
+
+function calcSubmerged() {
+  const S = getVal('subS');
+  const B = getVal('subB');
+  const CN = getVal('subCN');
+  const CP = getVal('subCP');
+  const adj = getVal('subAdj');
+  const bio = S * B / 1000;                 // total biomass (kg)
+  const nRemoval = bio * CN / 1000 * adj;    // N removal (kg/a)
+  const pRemoval = bio * CP / 1000 * adj;    // P removal (kg/a)
+  const codRemoval = nRemoval * 7.61;        // COD removal (kg/a)
+  setVal('subResCOD', codRemoval);
+  setVal('subResN', nRemoval);
+  setVal('subResP', pRemoval);
+  setVal('subResBio', bio);
+  return { cod: codRemoval, n: nRemoval, p: pRemoval, bio: bio };
+}
+
+function calcEmergent() {
+  const A = getVal('emeA');
+  const K = getVal('emeK');
+  const CN = getVal('emeCN');
+  const CP = getVal('emeCP');
+  const adj = getVal('emeAdj');
+  const bio = A * K;                         // annual biomass (kg)
+  const nRemoval = bio * CN / 1000 * adj;    // N removal (kg/a)
+  const pRemoval = bio * CP / 1000 * adj;    // P removal (kg/a)
+  const codRemoval = nRemoval * 4;           // COD removal (kg/a)
+  setVal('emeResCOD', codRemoval);
+  setVal('emeResN', nRemoval);
+  setVal('emeResP', pRemoval);
+  setVal('emeResBio', bio);
+  return { cod: codRemoval, n: nRemoval, p: pRemoval, bio: bio };
+}
+
+function calcAnimal() {
+  // 底栖动物 — 按面积
+  const bentArea = getVal('bentArea');
+  const bentN = bentArea * getVal('bentNRate') / 1000000;
+  const bentP = bentArea * getVal('bentPRate') / 1000000;
+  setVal('bentResN', bentN);
+  setVal('bentResP', bentP);
+  // 底栖动物 — 按生物量（同鱼类公式）
+  const bentBioMass = getVal('bentBioMass');
+  const bentBioN = bentBioMass * getVal('bentBioNRate') / 1000;
+  const bentBioP = bentBioMass * getVal('bentBioPRate') / 1000;
+  setVal('bentBioResN', bentBioN);
+  setVal('bentBioResP', bentBioP);
+  // 鱼类（N/P 去除量 ×2，因生物量为实际的两倍）
+  const fishMass = getVal('fishMass');
+  const fishN = fishMass * getVal('fishNRate') / 1000 * 2;
+  const fishP = fishMass * getVal('fishPRate') / 1000 * 2;
+  setVal('fishResN', fishN);
+  setVal('fishResP', fishP);
+  // 浮游植物
+  const phytoVol = getVal('phytoVol');
+  const phytoDays = getVal('phytoDays');
+  const phytoN = phytoVol * getVal('phytoNRate') * phytoDays / 365 / 1000;
+  const phytoP = phytoVol * getVal('phytoPRate') * phytoDays / 365 / 1000;
+  setVal('phytoResN', phytoN);
+  setVal('phytoResP', phytoP);
+  return {
+    n: bentN + bentBioN + fishN + phytoN,
+    p: bentP + bentBioP + fishP + phytoP
+  };
+}
+
+// ====== 模块三：生态目标可达性分析 ======
+
+function calcReachability() {
+  const totalLoad = calcTotalLoad();
+  const capacity = calcCapacity();
+  const submerged = calcSubmerged();
+  const emergent = calcEmergent();
+  const animal = calcAnimal();
+  // 需削减量 = max(0, 总污染负荷 - 水环境容量)
+  const redCOD = Math.max(0, totalLoad.cod - (capacity.cod || 0));
+  const redNH3N = Math.max(0, totalLoad.nh3n - (capacity.nh3n || 0));
+  const redTP = Math.max(0, totalLoad.tp - (capacity.tp || 0));
+  const redTN = Math.max(0, totalLoad.tn - (capacity.tn || 0));
+  const purCOD = submerged.cod + emergent.cod;
+  const purN = submerged.n + emergent.n + animal.n;
+  const purP = submerged.p + emergent.p + animal.p;
+  setVal('redCOD', redCOD); setVal('redNH3N', redNH3N);
+  setVal('redTP', redTP); setVal('redTN', redTN);
+  setVal('purCOD', purCOD); setVal('purN', purN);
+  setVal('purP', purP); setVal('purN2', purN);
+  // 可达性判断
+  function setReach(id, ok) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = ok ? '✅ 达标' : '❌ 未达标';
+    el.style.color = ok ? '#66bb6a' : '#ef5350';
+  }
+  const reachCOD = purCOD >= redCOD, reachNH3N = purN >= redNH3N;
+  const reachTP = purP >= redTP, reachTN = purN >= redTN;
+  setReach('reachCOD', reachCOD); setReach('reachNH3N', reachNH3N);
+  setReach('reachTP', reachTP); setReach('reachTN', reachTN);
+  // 综合结论
+  const allPass = reachCOD && reachNH3N && reachTP && reachTN;
+  const box = document.getElementById('conclusionBox');
+  if (allPass) {
+    box.className = 'conclusion-box all-pass';
+    box.textContent = '✅ 所有污染物均可达标 — 工程净化能力满足需求';
+  } else {
+    box.className = 'conclusion-box some-fail';
+    const f = [];
+    if (!reachCOD) f.push('COD');
+    if (!reachNH3N) f.push('氨氮');
+    if (!reachTP) f.push('TP');
+    if (!reachTN) f.push('TN');
+    box.textContent = '⚠️ 以下污染物未达标：' + f.join('、') + ' — 需追加净化措施';
+  }
+  return { redCOD, redNH3N, redTP, redTN, purCOD, purN, purP, reachCOD, reachNH3N, reachTP, reachTN };
+}
+
+let recalcCount = 0;
+let lastDebug = [];
+function recalcAll() {
+  recalcCount++;
+  lastDebug = [];
+  try {
+    var r1 = calcTotalLoad();   lastDebug.push('总负荷:COD=' + (r1.cod||0).toFixed(1));
+    var r2 = calcCapacity();    lastDebug.push('容量:COD=' + (r2.cod||0).toFixed(1));
+    var r3 = calcSubmerged();   lastDebug.push('沉水:N=' + (r3.n||0).toFixed(1));
+    var r4 = calcEmergent();    lastDebug.push('挺水:N=' + (r4.n||0).toFixed(1));
+    var r5 = calcAnimal();      lastDebug.push('动物:N=' + (r5.n||0).toFixed(1));
+    calcReachability();
+  } catch (e) {
+    document.getElementById('debugInfo').textContent = '❌ 错误: ' + e.message;
+    document.getElementById('debugInfo').style.color = 'red';
+    console.error(e);
+    return;
+  }
+  document.getElementById('debugInfo').textContent = '✅ 已计算 ' + recalcCount + ' 次 | ' + lastDebug.join(' | ');
+  document.getElementById('debugInfo').style.color = '#2e7d32';
+}
+
+// ====== 全局重置 ======
+function resetAll() {
+  // 模块一 天然降雨
+  document.getElementById('rainP').value = 1000;
+  document.getElementById('rainArea').value = 10;
+  document.getElementById('rainCoef').value = 0.6;
+  document.getElementById('rainCOD').value = 100;
+  document.getElementById('rainNH3N').value = 5;
+  document.getElementById('rainTP').value = 0.5;
+  document.getElementById('rainTN').value = 8;
+  // 模块一 地表径流
+  resetRunoffTable();
+  // 模块二 水环境容量
+  document.getElementById('capQ').value = 500;
+  document.getElementById('capStandard').value = 'III';
+  onStandardChange();
+  document.getElementById('capC0COD').value = 0;
+  document.getElementById('capC0NH3N').value = 0;
+  document.getElementById('capC0TP').value = 0;
+  document.getElementById('capC0TN').value = 0;
+  document.getElementById('capK').value = 0.1;
+  document.getElementById('capV').value = 500;
+  // 模块二 沉水植物
+  document.getElementById('subS').value = 50000;
+  document.getElementById('subB').value = 850;
+  document.getElementById('subCN').value = 15;
+  document.getElementById('subCP').value = 2;
+  document.getElementById('subAdj').value = 3;
+  // 模块二 挺水植物
+  document.getElementById('emeA').value = 30000;
+  document.getElementById('emeK').value = 1.7;
+  document.getElementById('emeCN').value = 18;
+  document.getElementById('emeCP').value = 1.8;
+  document.getElementById('emeAdj').value = 0.8;
+  // 模块二 水生动物
+  document.getElementById('bentArea').value = 20000;
+  document.getElementById('bentNRate').value = 120;
+  document.getElementById('bentPRate').value = 16;
+  document.getElementById('bentBioMass').value = 3000;
+  document.getElementById('bentBioNRate').value = 120;
+  document.getElementById('bentBioPRate').value = 16;
+  document.getElementById('fishMass').value = 5000;
+  document.getElementById('fishNRate').value = 10.4;
+  document.getElementById('fishPRate').value = 1.54;
+  document.getElementById('phytoVol').value = 10000;
+  document.getElementById('phytoNRate').value = 1.04;
+  document.getElementById('phytoPRate').value = 0.04;
+  document.getElementById('phytoDays').value = 60;
+  recalcAll();
+}
+
+// ====== 事件绑定 ======
+function bindAllEvents() {
+  // 天然降雨
+  ['rainP','rainArea','rainCoef','rainCOD','rainNH3N','rainTP','rainTN'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', recalcAll);
+  });
+  // 地表径流 — 事件委托监听整个表格
+  const tbody = document.getElementById('runoffTbody');
+  if (tbody) {
+    tbody.addEventListener('input', function(e) {
+      if (e.target.tagName === 'INPUT') recalcAll();
+    });
+  }
+  // 模块二：水环境容量
+  ['capQ','capCsCOD','capCsNH3N','capCsTP','capCsTN',
+   'capC0COD','capC0NH3N','capC0TP','capC0TN','capK','capV'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', recalcAll);
+  });
+  // 模块二：沉水植物
+  ['subS','subB','subCN','subCP','subAdj'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', recalcAll);
+  });
+  // 模块二：挺水植物
+  ['emeA','emeK','emeCN','emeCP','emeAdj'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', recalcAll);
+  });
+  // 模块二：水生动物
+  ['bentArea','bentNRate','bentPRate','bentBioMass','bentBioNRate','bentBioPRate',
+   'fishMass','fishNRate','fishPRate',
+   'phytoVol','phytoNRate','phytoPRate','phytoDays'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', recalcAll);
+  });
+  // 水质标准下拉联动
+  const stdSelect = document.getElementById('capStandard');
+  if (stdSelect) stdSelect.addEventListener('change', function() {
+    onStandardChange();
+    recalcAll();
+  });
+}
+
+// ====== 页面初始化 ======
+(function init() {
+  // 设置报告打印日期
+  const today = new Date();
+  const dateStr = today.getFullYear() + '-' +
+    String(today.getMonth() + 1).padStart(2, '0') + '-' +
+    String(today.getDate()).padStart(2, '0');
+  document.querySelector('.app-container').setAttribute('data-date', dateStr);
+
+  resetRunoffTable();
+  bindAllEvents();
+  recalcAll();
+})();
+</script>
+
+</body>
+</html>
